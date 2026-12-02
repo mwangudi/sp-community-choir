@@ -95,7 +95,7 @@ export function ConcertForm({ concert }: { concert: ConcertDraft }) {
                   defaultValue={concert.startsAt}
                   fullWidth
                   slotProps={{ inputLabel: { shrink: true } }}
-                  {...field("startsAt")}
+                  {...field("startsAt", "No time yet? Set 00:00 and the site shows \u201ctime to be confirmed\u201d.")}
                 />
                 <TextField
                   name="venue"

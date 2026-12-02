@@ -234,19 +234,34 @@ export function getPastConcerts(concerts: ChoirConcert[] = CONCERTS) {
     .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
 }
 
+// The choir sings in Nairobi, so dates and times read in East Africa Time
+// wherever the page is rendered.
+const CHOIR_TZ = "Africa/Nairobi";
+
 export function formatConcertDate(iso: string) {
   return new Intl.DateTimeFormat("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: CHOIR_TZ,
   }).format(new Date(iso));
 }
 
+/** A concert set at midnight has no time announced yet. */
 export function formatConcertTime(iso: string) {
+  const date = new Date(iso);
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: CHOIR_TZ,
+  }).format(date);
+  if (clock === "00:00") return "time to be confirmed";
   return new Intl.DateTimeFormat("en-GB", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
-  }).format(new Date(iso));
+    timeZone: CHOIR_TZ,
+  }).format(date);
 }
