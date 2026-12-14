@@ -109,6 +109,10 @@ export default async function ConcertPage({ params }: Props) {
             {concert.ctaHref && (
               <a
                 href={concert.ctaHref}
+                // Links off the site, such as a video, open in a new tab.
+                {...(/^https?:\/\//.test(concert.ctaHref)
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
                 className="mt-6 inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-deep"
               >
                 {concert.ctaLabel || "Find out more"} <ArrowRight className="h-4 w-4" />
