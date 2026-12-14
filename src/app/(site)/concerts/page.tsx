@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { CalendarDays, MapPin } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -88,7 +89,20 @@ function ConcertCard({
   muted?: boolean;
 }) {
   return (
-    <Card className={muted ? "opacity-90" : undefined}>
+    <Card className={muted ? "overflow-hidden opacity-90" : "overflow-hidden"}>
+      {/* Posters come in any shape, so show the whole of one and let it open full size. */}
+      {concert.poster && (
+        <a href={concert.poster} target="_blank" rel="noopener" className="block bg-muted">
+          <Image
+            src={concert.poster}
+            alt={`Poster for ${concert.title}`}
+            width={1200}
+            height={1200}
+            sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+            className="h-auto max-h-[28rem] w-full object-contain"
+          />
+        </a>
+      )}
       <CardHeader className="pb-3">
         {concert.pinned && !muted && (
           <span className="mb-2 self-start rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-secondary-foreground">
