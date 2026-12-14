@@ -29,7 +29,7 @@ export default async function ConcertPage({ params }: Props) {
   const concert = await findConcert((await params).slug);
   if (!concert) notFound();
 
-  const { time, uniform, dress, programme } = concertDetails(concert);
+  const { time, uniform, dress, programme, songs } = concertDetails(concert);
   const upcoming = isUpcoming(concert);
 
   return (
@@ -104,6 +104,17 @@ export default async function ConcertPage({ params }: Props) {
                   <li key={i}>{line}</li>
                 ))}
               </ul>
+            )}
+
+            {songs.length > 0 && (
+              <div className="mt-6 border-t pt-5">
+                <h2 className="font-serif text-xl font-semibold text-primary">Programme</h2>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-foreground/80 marker:text-secondary">
+                  {songs.map((song, i) => (
+                    <li key={i}>{song}</li>
+                  ))}
+                </ol>
+              </div>
             )}
 
             {concert.ctaHref && (

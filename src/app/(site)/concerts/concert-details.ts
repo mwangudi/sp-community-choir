@@ -12,6 +12,8 @@ const TZ = "Africa/Nairobi";
 const TIME_RANGE = /^\d{1,2}(:\d{2})?\s*[ap]m\s*[–-]\s*\d{1,2}(:\d{2})?\s*[ap]m$/i;
 const STARTS_AT = /^starts? at \d{1,2}(:\d{2})?\s*[ap]m\.?$/i;
 const UNIFORM = /^uniform:\s*/i;
+/** "1. O Come, All Ye Faithful": a numbered line is a piece on the programme. */
+const NUMBERED = /^\d+[.)]\s+/;
 
 export type ConcertDetails = {
   /** "6:30 pm – 8:30 pm", or the start time alone. */
@@ -19,7 +21,10 @@ export type ConcertDetails = {
   uniform?: string;
   /** Lines about shoes and the like that go with the uniform. */
   dress: string[];
+  /** Other lines: who takes part, donations and the like. */
   programme: string[];
+  /** The pieces to be sung, in order. */
+  songs: string[];
 };
 
 export function concertDetails(concert: ChoirConcert): ConcertDetails {
@@ -27,6 +32,7 @@ export function concertDetails(concert: ChoirConcert): ConcertDetails {
   let uniform: string | undefined;
   const dress: string[] = [];
   const programme: string[] = [];
+  const songs: string[] = [];
 
   for (const raw of concert.description ?? []) {
     const line = raw.trim();
@@ -34,9 +40,10 @@ export function concertDetails(concert: ChoirConcert): ConcertDetails {
     else if (STARTS_AT.test(line)) continue;
     else if (UNIFORM.test(line)) uniform = line.replace(UNIFORM, "").replace(/\.$/, "");
     else if (/uniforms? (are|is) paired|closed shoes/i.test(line)) dress.push(line);
+    else if (NUMBERED.test(line)) songs.push(line.replace(NUMBERED, ""));
     else programme.push(line);
   }
-  return { time, uniform, dress, programme };
+  return { time, uniform, dress, programme, songs };
 }
 
 function part(iso: string, options: Intl.DateTimeFormatOptions) {
