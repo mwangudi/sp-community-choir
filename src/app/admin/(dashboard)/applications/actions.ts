@@ -20,7 +20,8 @@ export async function setApplicationStatus(formData: FormData) {
 /** Right-to-erasure: removes the applicant's record entirely. */
 export async function deleteApplication(formData: FormData) {
   await requireSession("ADMIN");
-  await prisma.joinApplication.delete({
+  // deleteMany, as another admin may already have erased it.
+  await prisma.joinApplication.deleteMany({
     where: { id: String(formData.get("id")) },
   });
   revalidatePath("/admin/applications");

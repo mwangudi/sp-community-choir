@@ -15,6 +15,7 @@ import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { massPartLabel } from "@/lib/mass-parts";
 import { formatDate } from "@/lib/utils";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { deleteApplication, setApplicationStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Applications" };
@@ -125,7 +126,11 @@ export default async function ApplicationsPage() {
                   )}
                 </Stack>
 
-                <Stack direction="row" spacing={1} sx={{ mt: 2, flexWrap: "wrap", gap: 1 }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ mt: 2, flexWrap: "wrap", gap: 1, alignItems: "center" }}
+                >
                   {STATUSES.filter((s) => s !== a.status).map((s) => (
                     <form key={s} action={setApplicationStatus}>
                       <input type="hidden" name="id" value={a.id} />
@@ -137,12 +142,13 @@ export default async function ApplicationsPage() {
                     </form>
                   ))}
                   {session.role === "ADMIN" && (
-                    <form action={deleteApplication}>
-                      <input type="hidden" name="id" value={a.id} />
-                      <Button type="submit" size="small" color="error">
-                        Erase record
-                      </Button>
-                    </form>
+                    <ConfirmDelete
+                      action={deleteApplication}
+                      id={a.id}
+                      name={`${a.firstName} ${a.lastName}’s application`}
+                      label="Erase record"
+                      note="The record is permanently removed, including their contact details and consent. This cannot be undone."
+                    />
                   )}
                 </Stack>
               </CardContent>

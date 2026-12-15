@@ -1,7 +1,8 @@
 import Image from "next/image";
 import type { Slide } from "@prisma/client";
 import { Box, Button, Card, CardContent, Chip, Stack, Typography } from "@mui/material";
-import { ArrowDown, ArrowUp, Eye, EyeOff, ImageIcon, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, ImageIcon } from "lucide-react";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { SlideEditor } from "./slide-editor";
 import { deleteSlide, moveSlide, toggleSlide } from "./actions";
 
@@ -87,7 +88,11 @@ export function SlideGrid({
               Position {i + 1} of {slides.length}
             </Typography>
 
-            <Stack direction="row" spacing={1} sx={{ mt: 3, flexWrap: "wrap", gap: 1 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ mt: 3, flexWrap: "wrap", gap: 1, alignItems: "center" }}
+            >
               <form action={moveSlide}>
                 <input type="hidden" name="id" value={slide.id} />
                 <input type="hidden" name="direction" value="up" />
@@ -119,12 +124,12 @@ export function SlideGrid({
                   focus: slide.focus ?? "",
                 }}
               />
-              <form action={deleteSlide}>
-                <input type="hidden" name="id" value={slide.id} />
-                <Button type="submit" size="small" color="error">
-                  <Trash2 size={15} />
-                </Button>
-              </form>
+              <ConfirmDelete
+                action={deleteSlide}
+                id={slide.id}
+                name={slide.title || slide.caption || `photo ${i + 1}`}
+                note="The slide is removed, and any uploaded photo is deleted. This cannot be undone."
+              />
             </Stack>
           </CardContent>
         </Card>

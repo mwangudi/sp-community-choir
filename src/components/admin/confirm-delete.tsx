@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFormStatus } from "react-dom";
 import {
   Button,
   Dialog,
@@ -13,6 +14,16 @@ import {
 } from "@mui/material";
 import { Trash2 } from "lucide-react";
 import { useAdminRole } from "@/components/admin/admin-role";
+
+/** Off while the delete runs, so a double-click cannot send it twice. */
+function SubmitDelete() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" variant="contained" color="error" disabled={pending}>
+      Delete
+    </Button>
+  );
+}
 
 /** The hidden field is always `id`; Song passes its slug through it. */
 export function ConfirmDelete({
@@ -73,9 +84,7 @@ export function ConfirmDelete({
           </Button>
           <form action={action}>
             <input type="hidden" name="id" value={id} />
-            <Button type="submit" variant="contained" color="error">
-              Delete
-            </Button>
+            <SubmitDelete />
           </form>
         </DialogActions>
       </Dialog>
