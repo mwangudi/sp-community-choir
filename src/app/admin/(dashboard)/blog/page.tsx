@@ -16,6 +16,7 @@ import { requireSession } from "@/lib/auth";
 import { POST_CATEGORIES, postCategoryLabel } from "@/lib/blog";
 import { oneParam, pageWindow, pickParam, type ListParam } from "@/lib/list-params";
 import { formatDate } from "@/lib/utils";
+import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { DataToolbar } from "@/components/admin/data-toolbar";
 import { NoMatches } from "@/components/admin/no-matches";
 import { PaginationBar } from "@/components/admin/pagination-bar";
@@ -31,7 +32,7 @@ export default async function BlogAdminPage({
 }: {
   searchParams: Promise<Record<"q" | "status" | "category" | "page", ListParam>>;
 }) {
-  const session = await requireSession("TECHNICAL");
+  await requireSession("TECHNICAL");
   const sp = await searchParams;
   const q = oneParam(sp.q);
   const status = pickParam(sp.status, ["PUBLISHED", "DRAFT"]);
@@ -148,7 +149,7 @@ export default async function BlogAdminPage({
                         </Typography>
                       </Box>
 
-                      <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}>
                         <Button
                           component={Link}
                           href={`/admin/blog/${post.id}`}
@@ -174,14 +175,7 @@ export default async function BlogAdminPage({
                             {post.status === "PUBLISHED" ? "Unpublish" : "Publish"}
                           </Button>
                         </form>
-                        {session.role === "ADMIN" && (
-                          <form action={deletePost}>
-                            <input type="hidden" name="id" value={post.id} />
-                            <Button type="submit" size="small" color="error">
-                              Delete
-                            </Button>
-                          </form>
-                        )}
+                        <ConfirmDelete action={deletePost} id={post.id} name={post.title} />
                       </Stack>
                     </Stack>
                   </CardContent>
