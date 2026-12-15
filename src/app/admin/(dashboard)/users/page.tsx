@@ -21,6 +21,8 @@ import {
 import { Pencil, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { listPage } from "@/lib/server/search-list";
+import { oneParam, type ListParam } from "@/lib/list-params";
 import { massPartLabel } from "@/lib/mass-parts";
 import { formatDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
@@ -68,19 +70,19 @@ export default async function UsersPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    q?: string;
+    q?: ListParam;
     role?: string;
     status?: string;
     voice?: string;
     sort?: string;
     dir?: string;
-    page?: string;
+    page?: ListParam;
   }>;
 }) {
   const session = await requireSession("ADMIN");
 
   const sp = await searchParams;
-  const q = sp.q?.trim() ?? "";
+  const q = oneParam(sp.q);
   const roles = (sp.role?.split(",") ?? []).filter((r) => ROLES.includes(r as Role));
   const voices = (sp.voice?.split(",") ?? []).filter((v) => VOICES.includes(v as Voice));
   const status = sp.status === "active" || sp.status === "disabled" ? sp.status : undefined;
@@ -89,26 +91,26 @@ export default async function UsersPage({
     : "name";
   const dir: "asc" | "desc" = sp.dir === "desc" ? "desc" : "asc";
 
-  // MySQL's utf8mb4_unicode_ci collation already makes `contains` case-insensitive.
   const where: Prisma.UserWhereInput = {
     ...(roles.length ? { role: { in: roles as Role[] } } : {}),
     ...(voices.length ? { voice: { in: voices as Voice[] } } : {}),
     ...(status ? { isActive: status === "active" } : {}),
-    ...(q
-      ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] }
-      : {}),
   };
 
-  const total = await prisma.user.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / PER_PAGE));
-  const page = Math.min(Math.max(Number(sp.page) || 1, 1), pageCount);
-
-  const [users, everyone] = await Promise.all([
-    prisma.user.findMany({
-      where,
-      orderBy: { [sort]: dir },
-      skip: (page - 1) * PER_PAGE,
-      take: PER_PAGE,
+  const orderBy: Prisma.UserOrderByWithRelationInput = { [sort]: dir };
+  const omit = { passwordHash: true } as const;
+  const [{ rows: users, total, page, pageCount }, everyone] = await Promise.all([
+    listPage({
+      q,
+      page: sp.page,
+      perPage: PER_PAGE,
+      key: "id",
+      count: () => prisma.user.count({ where }),
+      rows: (window) => prisma.user.findMany({ where, orderBy, omit, ...window }),
+      candidates: () =>
+        prisma.user.findMany({ where, orderBy, select: { id: true, name: true, email: true } }),
+      fields: (u) => [u.name, u.email],
+      rowsByKey: (ids) => prisma.user.findMany({ where: { id: { in: ids } }, omit }),
     }),
     prisma.user.count(),
   ]);

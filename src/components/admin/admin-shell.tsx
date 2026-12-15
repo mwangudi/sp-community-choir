@@ -54,6 +54,7 @@ import type { Role } from "@prisma/client";
 import { ADMIN_SURFACE } from "@/components/admin/surface";
 import { AdminNotice } from "@/components/admin/admin-notice";
 import { AdminRoleProvider } from "@/components/admin/admin-role";
+import { searchOptions } from "@/lib/search";
 
 const WIDTH = 260;
 const MINI_WIDTH = 76;
@@ -171,10 +172,7 @@ export function AdminShell({
     [visible],
   );
 
-  const needle = query.trim().toLowerCase();
-  const matches = needle
-    ? destinations.filter((d) => `${d.group} ${d.label}`.toLowerCase().includes(needle))
-    : destinations;
+  const matches = searchOptions(destinations, query, (d) => `${d.group} ${d.label}`);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

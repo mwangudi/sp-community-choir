@@ -15,7 +15,8 @@ import {
 import { ListMusic, MapPin, Pencil, Ticket } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
-import { oneParam, pageWindow, pickParam, type ListParam } from "@/lib/list-params";
+import { listPage } from "@/lib/server/search-list";
+import { oneParam, pickParam, type ListParam } from "@/lib/list-params";
 import { formatDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { DataToolbar } from "@/components/admin/data-toolbar";
@@ -43,22 +44,28 @@ export default async function ConcertsPage({
   const where: Prisma.ConcertWhereInput = {
     ...(when ? { startsAt: when === "upcoming" ? { gt: now } : { lte: now } } : {}),
     ...(website ? { isPublished: website === "visible" } : {}),
-    ...(q
-      ? { OR: [{ title: { contains: q } }, { venue: { contains: q } }, { blurb: { contains: q } }] }
-      : {}),
   };
-  const [total, everything] = await Promise.all([
-    prisma.concert.count({ where }),
+  const orderBy: Prisma.ConcertOrderByWithRelationInput[] = [{ startsAt: "desc" }, { id: "asc" }];
+  const include = { _count: { select: { songs: true } } };
+  const [{ rows: concerts, total, page, pageCount }, everything] = await Promise.all([
+    listPage({
+      q,
+      page: sp.page,
+      perPage: PER_PAGE,
+      key: "id",
+      count: () => prisma.concert.count({ where }),
+      rows: (window) => prisma.concert.findMany({ where, orderBy, include, ...window }),
+      candidates: () =>
+        prisma.concert.findMany({
+          where,
+          orderBy,
+          select: { id: true, title: true, venue: true, blurb: true },
+        }),
+      fields: (c) => [c.title, c.venue, c.blurb],
+      rowsByKey: (ids) => prisma.concert.findMany({ where: { id: { in: ids } }, include }),
+    }),
     prisma.concert.count(),
   ]);
-  const { page, pageCount, skip, take } = pageWindow(sp.page, total, PER_PAGE);
-  const concerts = await prisma.concert.findMany({
-    where,
-    orderBy: [{ startsAt: "desc" }, { id: "asc" }],
-    include: { _count: { select: { songs: true } } },
-    skip,
-    take,
-  });
 
   return (
     <Stack spacing={6}>

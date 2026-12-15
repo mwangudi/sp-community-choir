@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Check, ChevronsUpDown, Search } from "lucide-react";
+import { searchOptions } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 export type SelectOption = { value: string; label: string };
@@ -49,11 +50,10 @@ export function SearchableSelect({
 
   const selected = options.find((o) => o.value === value);
 
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) => o.label.toLowerCase().includes(q));
-  }, [options, query]);
+  const filtered = React.useMemo(
+    () => searchOptions(options, query, (o) => o.label),
+    [options, query],
+  );
 
   // Close on outside click.
   React.useEffect(() => {

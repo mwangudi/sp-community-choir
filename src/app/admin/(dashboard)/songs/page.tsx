@@ -30,6 +30,9 @@ import {
 import { Music2, Pencil, Plus, ShieldAlert } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { listPage } from "@/lib/server/search-list";
+import { oneParam, type ListParam } from "@/lib/list-params";
+import { lyricsText } from "@/lib/songs";
 import { PaginationBar } from "@/components/admin/pagination-bar";
 import { ADMIN_SURFACE } from "@/components/admin/surface";
 import { massPartLabel } from "@/lib/mass-parts";
@@ -39,6 +42,15 @@ export const metadata: Metadata = { title: "Repertoire" };
 export const dynamic = "force-dynamic";
 
 const PER_PAGE = 15;
+
+/**
+ * A psalm is filed under one Sunday and also known by the others it is sung on,
+ * so a song's other titles count as much as its own.
+ */
+const songNames = (s: { title: string; aliases: Prisma.JsonValue }) => [
+  s.title,
+  ...(Array.isArray(s.aliases) ? s.aliases : []).filter((a) => typeof a === "string"),
+];
 
 const RIGHTS_COLOR: Record<CopyrightStatus, "success" | "info" | "error" | "warning"> = {
   PUBLIC_DOMAIN: "success",
@@ -124,29 +136,28 @@ export default async function SongsPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    q?: string;
+    q?: ListParam;
     language?: string;
     rights?: string;
     seasons?: string;
     parts?: string;
     sort?: string;
     dir?: string;
-    page?: string;
+    page?: ListParam;
   }>;
 }) {
   await requireSession("TECHNICAL");
 
   const sp = await searchParams;
-  const q = sp.q?.trim() ?? "";
+  const q = oneParam(sp.q);
   const language = LANGUAGES.includes(sp.language as SongLanguage)
     ? (sp.language as SongLanguage)
     : undefined;
   const rights = RIGHTS.includes(sp.rights as CopyrightStatus)
     ? (sp.rights as CopyrightStatus)
     : undefined;
-  const sort: SortKey = SORT_KEYS.includes(sp.sort as SortKey)
-    ? (sp.sort as SortKey)
-    : "title";
+  const chosenSort = SORT_KEYS.find((key) => key === sp.sort);
+  const sort: SortKey = chosenSort ?? "title";
   const dir: "asc" | "desc" = sp.dir === "desc" ? "desc" : "asc";
 
   const pickedSeasons = (sp.seasons?.split(",") ?? []).filter((v) =>
@@ -162,49 +173,41 @@ export default async function SongsPage({
       ? { OR: values.map((v) => ({ [field]: { array_contains: v } })) }
       : {};
 
-  // A psalm is filed under one Sunday and also known by the others it is sung
-  // on. Aliases are a JSON array, which Prisma cannot match on part of an
-  // entry, so find those songs first. JSON text is case-sensitive, hence LOWER.
-  const aliasSlugs = q
-    ? (
-        await prisma.$queryRaw<{ slug: string }[]>`
-          SELECT slug FROM \`Song\`
-          WHERE LOWER(CAST(aliases AS CHAR)) LIKE CONCAT('%', LOWER(${q}), '%')`
-      ).map((r) => r.slug)
-    : [];
-
-  // MySQL's utf8mb4_unicode_ci collation already makes `contains` case-insensitive.
   const where: Prisma.SongWhereInput = {
     AND: [
       language ? { language } : {},
       rights ? { copyrightStatus: rights } : {},
       jsonAny("seasons", pickedSeasons),
       jsonAny("massParts", pickedParts),
-      q
-        ? {
-            OR: [
-              { title: { contains: q } },
-              { composer: { contains: q } },
-              { arranger: { contains: q } },
-              // Many songs are known by a line of the chorus, not the title.
-              { lyrics: { contains: q } },
-              ...(aliasSlugs.length ? [{ slug: { in: aliasSlugs } }] : []),
-            ],
-          }
-        : {},
     ],
   };
 
-  const total = await prisma.song.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / PER_PAGE));
-  const page = Math.min(Math.max(Number(sp.page) || 1, 1), pageCount);
-
-  const [songs, catalogue, unknown] = await Promise.all([
-    prisma.song.findMany({
-      where,
-      orderBy: { [sort]: dir },
-      skip: (page - 1) * PER_PAGE,
-      take: PER_PAGE,
+  const orderBy: Prisma.SongOrderByWithRelationInput = { [sort]: dir };
+  const [{ rows: songs, total, page, pageCount }, catalogue, unknown] = await Promise.all([
+    listPage({
+      q,
+      page: sp.page,
+      perPage: PER_PAGE,
+      key: "slug",
+      count: () => prisma.song.count({ where }),
+      rows: (window) => prisma.song.findMany({ where, orderBy, ...window }),
+      candidates: () =>
+        prisma.song.findMany({
+          where,
+          orderBy,
+          select: {
+            slug: true,
+            title: true,
+            aliases: true,
+            composer: true,
+            arranger: true,
+            lyrics: true,
+          },
+        }),
+      // Many songs are known by a line of the chorus, not the title.
+      fields: (s) => [...songNames(s), s.composer, s.arranger, lyricsText(s.lyrics)],
+      firstFields: chosenSort ? undefined : songNames,
+      rowsByKey: (slugs) => prisma.song.findMany({ where: { slug: { in: slugs } } }),
     }),
     prisma.song.count(),
     prisma.song.count({ where: { copyrightStatus: "UNKNOWN" } }),
@@ -440,7 +443,8 @@ export default async function SongsPage({
             rights,
             seasons: pickedSeasons.length ? pickedSeasons.join(",") : undefined,
             parts: pickedParts.length ? pickedParts.join(",") : undefined,
-            sort: sort === "title" ? undefined : sort,
+            // Kept even for "title": a search with no chosen sort is ordered differently.
+            sort: chosenSort,
             dir: dir === "asc" ? undefined : dir,
           }}
           label="songs"

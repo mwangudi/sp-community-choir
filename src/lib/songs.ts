@@ -13,6 +13,7 @@
  */
 
 import type { LectionaryYear, LiturgicalSeason } from "./liturgical";
+import { indexText, joinFields, makeMatcher, type SearchIndex } from "./search";
 
 // ----- types -----
 
@@ -362,44 +363,81 @@ export type SongFilters = {
   language?: SongLanguage;
 };
 
-/**
- * Lyrics are stored as HTML, and stripping it on every keystroke across the
- * whole catalogue is wasteful, so each song's searchable text is kept.
- */
-const HAYSTACK = new WeakMap<Song, string>();
+const ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  lsquo: "'",
+  rsquo: "'",
+};
 
-function haystack(s: Song): string {
-  const cached = HAYSTACK.get(s);
-  if (cached !== undefined) return cached;
-
-  const text = [
-    s.title,
-    ...(s.aliases ?? []),
-    s.composer ?? "",
-    s.arranger ?? "",
-    s.language,
-    ...s.themes,
-    ...(s.scripture ?? []),
-    // A song is often known by its chorus rather than its title.
-    (s.lyrics ?? "").replace(/<[^>]+>/g, " "),
-  ]
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .toLowerCase();
-
-  HAYSTACK.set(s, text);
-  return text;
+/** Lyrics as plain words to search. They are stored as HTML from the admin editor. */
+export function lyricsText(html: string | null | undefined): string {
+  return (
+    (html ?? "")
+      // Bold or italics can start inside a word; any other tag parts two words.
+      .replace(/<\/?(?:strong|em|u|s|a|code)\b[^>]*>/gi, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|([a-z]+));/gi, (_, dec, hex, name) =>
+        name
+          ? (ENTITIES[name.toLowerCase()] ?? " ")
+          : String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16)),
+      )
+  );
 }
 
+/**
+ * Preparing the whole catalogue's lyrics on every keystroke is wasteful, so each
+ * song's searchable text is kept for as long as the song is.
+ */
+const INDEX = new WeakMap<Song, { names: SearchIndex; all: SearchIndex }>();
+
+function songIndex(s: Song) {
+  const cached = INDEX.get(s);
+  if (cached) return cached;
+
+  const names = [s.title, ...(s.aliases ?? [])];
+  const index = {
+    names: indexText(joinFields(names)),
+    all: indexText(
+      joinFields([
+        ...names,
+        s.composer,
+        s.arranger,
+        s.language,
+        // "HolySpirit" is two words.
+        ...s.themes.map((t) => t.replace(/([a-z])([A-Z])/g, "$1 $2")),
+        ...(s.scripture ?? []),
+        // A song is often known by its chorus rather than its title.
+        lyricsText(s.lyrics),
+      ]),
+    ),
+  };
+  INDEX.set(s, index);
+  return index;
+}
+
+/** Songs that pass the filters; in a search, those found by title or alias come first. */
 export function searchSongs(songs: Song[], filters: SongFilters): Song[] {
-  const q = filters.query?.trim().toLowerCase() ?? "";
-  return songs.filter((s) => {
+  const matcher = makeMatcher(filters.query ?? "");
+  const passing = songs.filter((s) => {
     if (filters.season && !s.seasons.includes(filters.season)) return false;
     if (filters.massPart && !s.massParts.includes(filters.massPart)) return false;
     if (filters.language && s.language !== filters.language) return false;
-    if (!q) return true;
-    return haystack(s).includes(q);
+    return true;
   });
+  if (matcher.empty) return passing;
+
+  const byName: Song[] = [];
+  const rest: Song[] = [];
+  for (const s of passing) {
+    const { names, all } = songIndex(s);
+    if (matcher.test(names)) byName.push(s);
+    else if (matcher.test(all)) rest.push(s);
+  }
+  return [...byName, ...rest];
 }
 
 /**

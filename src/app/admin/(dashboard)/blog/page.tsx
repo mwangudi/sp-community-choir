@@ -13,8 +13,9 @@ import {
 import { NotebookPen, Pencil, Plus } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { listPage } from "@/lib/server/search-list";
 import { POST_CATEGORIES, postCategoryLabel } from "@/lib/blog";
-import { oneParam, pageWindow, pickParam, type ListParam } from "@/lib/list-params";
+import { oneParam, pickParam, type ListParam } from "@/lib/list-params";
 import { formatDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { DataToolbar } from "@/components/admin/data-toolbar";
@@ -41,20 +42,28 @@ export default async function BlogAdminPage({
   const where: Prisma.PostWhereInput = {
     ...(status ? { status } : {}),
     ...(category ? { category } : {}),
-    ...(q ? { OR: [{ title: { contains: q } }, { excerpt: { contains: q } }] } : {}),
   };
-  const [total, everything] = await Promise.all([
-    prisma.post.count({ where }),
+  const orderBy: Prisma.PostOrderByWithRelationInput[] = [
+    { status: "asc" },
+    { updatedAt: "desc" },
+    { id: "asc" },
+  ];
+  const include = { author: { select: { name: true } } };
+  const [{ rows: posts, total, page, pageCount }, everything] = await Promise.all([
+    listPage({
+      q,
+      page: sp.page,
+      perPage: PER_PAGE,
+      key: "id",
+      count: () => prisma.post.count({ where }),
+      rows: (window) => prisma.post.findMany({ where, orderBy, include, ...window }),
+      candidates: () =>
+        prisma.post.findMany({ where, orderBy, select: { id: true, title: true, excerpt: true } }),
+      fields: (p) => [p.title, p.excerpt],
+      rowsByKey: (ids) => prisma.post.findMany({ where: { id: { in: ids } }, include }),
+    }),
     prisma.post.count(),
   ]);
-  const { page, pageCount, skip, take } = pageWindow(sp.page, total, PER_PAGE);
-  const posts = await prisma.post.findMany({
-    where,
-    orderBy: [{ status: "asc" }, { updatedAt: "desc" }, { id: "asc" }],
-    include: { author: { select: { name: true } } },
-    skip,
-    take,
-  });
 
   return (
     <Stack spacing={3}>

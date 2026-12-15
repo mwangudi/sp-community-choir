@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { searchOptions } from "@/lib/search";
 import { cn } from "@/lib/utils";
 
 type ComboboxProps = {
@@ -46,7 +47,7 @@ export function Combobox({
   const listId = `${baseId}-list`;
 
   // The text after the last separator — what the user is currently typing.
-  const currentSegment = value.split(separator).pop()?.trim().toLowerCase() ?? "";
+  const currentSegment = value.split(separator).pop()?.trim() ?? "";
 
   const filtered = React.useMemo(() => {
     const chosen = new Set(
@@ -55,12 +56,8 @@ export function Combobox({
         .slice(0, -1)
         .map((s) => s.trim().toLowerCase()),
     );
-    const matches = options.filter((o) => {
-      const lo = o.toLowerCase();
-      if (chosen.has(lo)) return false;
-      return currentSegment ? lo.includes(currentSegment) : true;
-    });
-    return matches.slice(0, 60);
+    const left = options.filter((o) => !chosen.has(o.toLowerCase()));
+    return searchOptions(left, currentSegment, (o) => o).slice(0, 60);
   }, [options, value, currentSegment, separator]);
 
   React.useEffect(() => {

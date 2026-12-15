@@ -1,31 +1,24 @@
 "use client";
 
 import { Autocomplete, Box, TextField, Typography } from "@mui/material";
+import { joinFields, makeMatcher, searchOptions } from "@/lib/search";
 
 export type SongOption = { slug: string; title: string; aliases?: string[] };
 
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
 /** The other title a search matched, e.g. the other Sunday a psalm is sung on. */
 function matchedAlias(option: SongOption, input: string): string | undefined {
-  const q = fold(input);
-  if (!q || fold(option.title).includes(q)) return undefined;
-  return option.aliases?.find((a) => fold(a).includes(q));
+  const m = makeMatcher(input);
+  if (m.test(option.title)) return undefined;
+  return (
+    option.aliases?.find((a) => m.test(a)) ??
+    // Some of the words typed may be in the title and the rest in the alias.
+    option.aliases?.find((a) => m.test(`${option.title} ${a}`))
+  );
 }
 
-/** Match a song on its title or any title it is also known by. */
+/** Match a song on its title and any title it is also known by. */
 function filterSongs(options: SongOption[], { inputValue }: { inputValue: string }) {
-  const q = fold(inputValue);
-  if (!q) return options;
-  return options.filter(
-    (o) => fold(o.title).includes(q) || (o.aliases ?? []).some((a) => fold(a).includes(q)),
-  );
+  return searchOptions(options, inputValue, (o) => joinFields([o.title, ...(o.aliases ?? [])]));
 }
 
 /** Pick a song from the library, or type one that is not catalogued yet. */

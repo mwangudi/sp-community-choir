@@ -136,6 +136,12 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
   search, filter and page-number bars (`DataToolbar`, `PaginationBar`). Query-string
   values go through `src/lib/list-params.ts`, which ignores anything unknown. The
   Announcements status filter must keep the same rules as the `state` label on that page.
+- **The search rule** — `src/lib/search.ts`, the same as in Booklab: every word typed must
+  match, in any order; letters match at the start of a word, a word with a digit matches
+  anywhere; accents, capitals and punctuation are ignored. SQL cannot express it, so the
+  admin lists test rows in memory and load only the page shown (`listPage` in
+  `src/lib/server/search-list.ts`). Song searches list title and alias matches before
+  lyrics matches, unless a column sort is chosen. Pickers list the exact phrase first.
 - **Announcements** — the news banner that scrolls right to left under the public
   site's main menu (`src/components/news-ticker.tsx`). Each line can carry a link and
   show-from / until times; it disappears by itself after "until", and the whole

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   Badge,
   Button,
@@ -19,6 +18,7 @@ import {
   TextField,
 } from "@mui/material";
 import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { useListQuery } from "@/components/admin/use-list-query";
 
 export type Option = { value: string; label: string };
 
@@ -30,10 +30,6 @@ export type ToolbarFilter = {
   options: Option[];
   multiple?: boolean;
 };
-
-/** Searching on one or two letters matches almost everything, so wait for three. */
-const MIN_QUERY = 3;
-const DEBOUNCE_MS = 400;
 
 const split = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
@@ -52,15 +48,13 @@ export function DataToolbar({
   createLabel?: string;
   dialogTitle?: string;
 }) {
-  const router = useRouter();
-  const params = useSearchParams();
+  const { params, query, type, push, clear } = useListQuery(basePath);
 
   const committed = params.get("q") ?? "";
   const applied = Object.fromEntries(
     filters.map((f) => [f.name, params.get(f.name) ?? ""]),
   );
 
-  const [query, setQuery] = useState(committed);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>(applied);
 
@@ -69,33 +63,6 @@ export function DataToolbar({
     0,
   );
   const hasAnything = Boolean(committed || activeCount);
-
-  const push = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params.toString());
-    for (const [key, value] of Object.entries(patch)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    // Any change to the query or filters invalidates the current page.
-    next.delete("page");
-    const qs = next.toString();
-    router.push(qs ? `${basePath}?${qs}` : basePath);
-  };
-
-  const skipFirst = useRef(true);
-  useEffect(() => {
-    if (skipFirst.current) {
-      skipFirst.current = false;
-      return;
-    }
-    const trimmed = query.trim();
-    if (trimmed === committed) return;
-    if (trimmed.length > 0 && trimmed.length < MIN_QUERY) return;
-
-    const id = setTimeout(() => push({ q: trimmed }), DEBOUNCE_MS);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
 
   return (
     <>
@@ -111,8 +78,8 @@ export function DataToolbar({
       >
         <TextField
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={`${searchPlaceholder} — ${MIN_QUERY} letters to start…`}
+          onChange={(event) => type(event.target.value)}
+          placeholder={`${searchPlaceholder}…`}
           size="small"
           sx={{ flex: 1, minWidth: 200 }}
           slotProps={{
@@ -146,11 +113,7 @@ export function DataToolbar({
         {hasAnything && (
           <Button
             type="button"
-            onClick={() => {
-              setQuery("");
-              skipFirst.current = true;
-              router.push(basePath);
-            }}
+            onClick={clear}
             color="inherit"
             startIcon={<X size={14} />}
           >

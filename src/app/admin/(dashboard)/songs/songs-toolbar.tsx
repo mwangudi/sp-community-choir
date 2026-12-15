@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
 import {
   Badge,
   Button,
@@ -19,12 +18,9 @@ import {
   TextField,
 } from "@mui/material";
 import { Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { useListQuery } from "@/components/admin/use-list-query";
 
 export type Option = { value: string; label: string };
-
-/** Searching on one or two letters matches almost everything, so wait for three. */
-const MIN_QUERY = 3;
-const DEBOUNCE_MS = 400;
 
 const split = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
@@ -39,8 +35,7 @@ export function SongsToolbar({
   seasons: Option[];
   parts: Option[];
 }) {
-  const router = useRouter();
-  const params = useSearchParams();
+  const { params, query, type, push, clear } = useListQuery("/admin/songs");
 
   const committed = params.get("q") ?? "";
   const language = params.get("language") ?? "";
@@ -48,7 +43,6 @@ export function SongsToolbar({
   const season = split(params.get("seasons"));
   const part = split(params.get("parts"));
 
-  const [query, setQuery] = useState(committed);
   const [open, setOpen] = useState(false);
   const [draftLanguage, setDraftLanguage] = useState(language);
   const [draftRights, setDraftRights] = useState(status);
@@ -58,34 +52,6 @@ export function SongsToolbar({
   const activeFilters =
     (language ? 1 : 0) + (status ? 1 : 0) + season.length + part.length;
   const hasAnything = Boolean(committed || activeFilters);
-
-  const push = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(params.toString());
-    for (const [key, value] of Object.entries(patch)) {
-      if (value) next.set(key, value);
-      else next.delete(key);
-    }
-    // Any change to the query or filters invalidates the current page.
-    next.delete("page");
-    const qs = next.toString();
-    router.push(qs ? `/admin/songs?${qs}` : "/admin/songs");
-  };
-
-  // Debounced auto-search once the term is long enough, or when it is cleared.
-  const skipFirst = useRef(true);
-  useEffect(() => {
-    if (skipFirst.current) {
-      skipFirst.current = false;
-      return;
-    }
-    const trimmed = query.trim();
-    if (trimmed === committed) return;
-    if (trimmed.length > 0 && trimmed.length < MIN_QUERY) return;
-
-    const id = setTimeout(() => push({ q: trimmed }), DEBOUNCE_MS);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
 
   const openFilters = () => {
     setDraftLanguage(language);
@@ -105,12 +71,6 @@ export function SongsToolbar({
     });
   };
 
-  const clearAll = () => {
-    setQuery("");
-    skipFirst.current = true;
-    router.push("/admin/songs");
-  };
-
   return (
     <>
       <Stack
@@ -125,8 +85,8 @@ export function SongsToolbar({
       >
         <TextField
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={`Search title, composer or lyrics — ${MIN_QUERY} letters to start…`}
+          onChange={(event) => type(event.target.value)}
+          placeholder="Search title, composer or lyrics…"
           size="small"
           sx={{ flex: 1, minWidth: 200 }}
           slotProps={{
@@ -155,7 +115,7 @@ export function SongsToolbar({
         {hasAnything && (
           <Button
             type="button"
-            onClick={clearAll}
+            onClick={clear}
             color="inherit"
             startIcon={<X size={14} />}
           >

@@ -15,7 +15,8 @@ import {
 import { Link2, Megaphone, Pencil } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
-import { oneParam, pageWindow, pickParam, type ListParam } from "@/lib/list-params";
+import { listPage } from "@/lib/server/search-list";
+import { oneParam, pickParam, type ListParam } from "@/lib/list-params";
 import { formatDate } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { DataToolbar } from "@/components/admin/data-toolbar";
@@ -70,21 +71,31 @@ export default async function AnnouncementsPage({
   const status = pickParam(sp.status, STATUSES);
   const now = new Date();
 
-  const where: Prisma.AnnouncementWhereInput = {
-    ...(status ? whereStatus(status, now) : {}),
-    ...(q ? { OR: [{ message: { contains: q } }, { linkLabel: { contains: q } }] } : {}),
-  };
-  const [total, everything] = await Promise.all([
-    prisma.announcement.count({ where }),
+  const where: Prisma.AnnouncementWhereInput = status ? whereStatus(status, now) : {};
+  const orderBy: Prisma.AnnouncementOrderByWithRelationInput[] = [
+    { sortOrder: "asc" },
+    { createdAt: "desc" },
+    { id: "asc" },
+  ];
+  const [{ rows: announcements, total, page, pageCount }, everything] = await Promise.all([
+    listPage({
+      q,
+      page: sp.page,
+      perPage: PER_PAGE,
+      key: "id",
+      count: () => prisma.announcement.count({ where }),
+      rows: (window) => prisma.announcement.findMany({ where, orderBy, ...window }),
+      candidates: () =>
+        prisma.announcement.findMany({
+          where,
+          orderBy,
+          select: { id: true, message: true, linkLabel: true },
+        }),
+      fields: (a) => [a.message, a.linkLabel],
+      rowsByKey: (ids) => prisma.announcement.findMany({ where: { id: { in: ids } } }),
+    }),
     prisma.announcement.count(),
   ]);
-  const { page, pageCount, skip, take } = pageWindow(sp.page, total, PER_PAGE);
-  const announcements = await prisma.announcement.findMany({
-    where,
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }, { id: "asc" }],
-    skip,
-    take,
-  });
 
   return (
     <Stack spacing={6}>
