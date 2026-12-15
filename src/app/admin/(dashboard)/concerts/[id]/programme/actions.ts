@@ -17,7 +17,7 @@ export async function saveProgramme(
 ): Promise<ProgrammeFormState> {
   await requireSession("TECHNICAL");
 
-  const id = String(formData.get("id") ?? "");
+  const id = String(formData.get("concertId") ?? "");
   const concert = await prisma.concert.findUnique({ where: { id }, select: { id: true, slug: true } });
   if (!concert) return { error: "That concert no longer exists" };
 

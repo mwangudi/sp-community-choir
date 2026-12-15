@@ -63,7 +63,8 @@ export function ProgrammeForm({
     <form action={formAction}>
       {/* Enter in a field uses the first submit button: make that a plain save. */}
       <button type="submit" hidden aria-hidden tabIndex={-1} />
-      <input type="hidden" name="id" value={concertId} />
+      {/* Not "id": that shadows form.id, and React then drops the clicked button's value. */}
+      <input type="hidden" name="concertId" value={concertId} />
       <input
         type="hidden"
         name="songs"
