@@ -3,8 +3,26 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { posterProblem } from "@/lib/image-upload";
+import { saveImage } from "@/lib/storage";
 
 const PUBLIC_ROOT = path.join(process.cwd(), "public");
+
+/** Checks and stores a form's `posterFile`. No file picked means neither key is set. */
+export async function uploadPoster(
+  formData: FormData,
+): Promise<{ poster?: string; error?: string }> {
+  const upload = formData.get("posterFile");
+  if (!(upload instanceof File) || upload.size === 0) return {};
+  const problem = posterProblem(upload);
+  if (problem) return { error: problem };
+  try {
+    return { poster: (await saveImage(upload, "concerts")).url };
+  } catch (error) {
+    console.error("poster could not be uploaded:", error);
+    return { error: "Could not upload the poster" };
+  }
+}
 
 /**
  * A poster as a data URI, for the printed booklet's cover.

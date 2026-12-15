@@ -18,6 +18,7 @@ import {
 import { ArrowDown, ArrowUp, BookOpen, Plus, Trash2 } from "lucide-react";
 import { FormActions } from "@/components/admin/form-actions";
 import { SongPicker, type SongOption } from "@/components/admin/song-picker";
+import { BookletCover } from "./booklet-cover";
 import { saveProgramme, type ProgrammeFormState } from "./actions";
 
 /** `key` keeps each row's fields with it when rows are moved or removed. */
@@ -27,12 +28,14 @@ export function ProgrammeForm({
   concertId,
   songs,
   programme,
+  poster,
   note,
   showProgramme,
 }: {
   concertId: string;
   songs: SongOption[];
   programme: Omit<Row, "key">[];
+  poster: string | null;
   note: string;
   showProgramme: boolean;
 }) {
@@ -161,51 +164,55 @@ export function ProgrammeForm({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent>
-            <Typography variant="h6" sx={{ mb: 5 }}>
-              Booklet and website
-            </Typography>
-            <Stack spacing={5}>
-              <TextField
-                name="programmeNote"
-                label="Closing note"
-                placeholder="e.g. thanks, or how to give"
-                helperText="Printed at the end of the booklet. The concert's poster, if it has one, is the cover."
-                value={closingNote}
-                onChange={(e) => setClosingNote(e.target.value)}
-                multiline
-                minRows={3}
-                fullWidth
-              />
-              <Box>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      name="showProgramme"
-                      checked={shown}
-                      onChange={(e) => setShown(e.target.checked)}
-                    />
-                  }
-                  label="Show the song list on the website"
+        <Stack spacing={6}>
+          <BookletCover poster={poster} result={state} pending={pending} />
+
+          <Card>
+            <CardContent>
+              <Typography variant="h6" sx={{ mb: 5 }}>
+                Booklet and website
+              </Typography>
+              <Stack spacing={5}>
+                <TextField
+                  name="programmeNote"
+                  label="Closing note"
+                  placeholder="e.g. thanks, or how to give"
+                  helperText="Printed at the end of the booklet."
+                  value={closingNote}
+                  onChange={(e) => setClosingNote(e.target.value)}
+                  multiline
+                  minRows={3}
+                  fullWidth
                 />
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                  Titles and credits only, on the concert&apos;s page. Leave off while still choosing.
-                </Typography>
-              </Box>
-              <Button
-                type="submit"
-                name="then"
-                value="booklet"
-                variant="outlined"
-                disabled={pending}
-                startIcon={<BookOpen size={16} />}
-              >
-                Save and preview booklet
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
+                <Box>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        name="showProgramme"
+                        checked={shown}
+                        onChange={(e) => setShown(e.target.checked)}
+                      />
+                    }
+                    label="Show the song list on the website"
+                  />
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+                    Titles and credits only, on the concert&apos;s page. Leave off while still choosing.
+                  </Typography>
+                </Box>
+                <Button
+                  type="submit"
+                  name="then"
+                  value="booklet"
+                  variant="outlined"
+                  disabled={pending}
+                  startIcon={<BookOpen size={16} />}
+                >
+                  Save and preview booklet
+                </Button>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Stack>
       </Box>
 
       <FormActions pending={pending} cancelHref="/admin/concerts" label="Save programme" />

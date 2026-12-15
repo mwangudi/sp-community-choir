@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { slugify } from "@/lib/blog";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, deleteImage, saveImage } from "@/lib/storage";
+import { uploadPoster } from "@/lib/server/poster";
+import { deleteImage } from "@/lib/storage";
 
 export type ConcertFormState = { error?: string };
 
@@ -49,19 +50,8 @@ export async function saveConcert(
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const upload = formData.get("posterFile");
-  let poster: string | undefined;
-  if (upload instanceof File && upload.size > 0) {
-    if (!ALLOWED_IMAGE_TYPES.has(upload.type)) {
-      return { error: "The poster must be a JPG, PNG, WebP or AVIF image" };
-    }
-    if (upload.size > MAX_IMAGE_BYTES) return { error: "The poster must be under 5 MB" };
-    try {
-      poster = (await saveImage(upload, "concerts")).url;
-    } catch {
-      return { error: "Could not upload the poster" };
-    }
-  }
+  const { poster, error } = await uploadPoster(formData);
+  if (error) return { error };
 
   const data = {
     slug,

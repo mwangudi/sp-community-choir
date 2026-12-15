@@ -124,13 +124,18 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
 - **Concert programmes** — `/admin/concerts/[id]/programme`, from the *Programme* button
   on a concert. An ordered song list (`ConcertSong`) with optional credits, kept apart
   from Mass plans. `…/programme/booklet` previews it with lyrics on the worship-aid
-  sheet, with the concert's poster as its cover, and downloads as PDF. "Show the song list on the website" (`showProgramme`)
+  sheet, with the concert's poster as its cover, and downloads as PDF. The *Booklet
+  cover* card uploads or replaces that poster, which is also the one on the website. "Show the song list on the website" (`showProgramme`)
   puts titles and credits on the public concert page; with it on and at least one song,
   the list replaces any numbered description lines. Songs picked from the library link
   to their own page, with lyrics.
 - **Song proposals** — status filters, full order of service per submission, one-click review
 - **Applications** — consent evidence and status changes, plus erase-record
 - **Blog** — list, editor, publish/unpublish, delete
+- **Searching lists** — Concerts, Announcements and Blog show 8 a page with the shared
+  search, filter and page-number bars (`DataToolbar`, `PaginationBar`). Query-string
+  values go through `src/lib/list-params.ts`, which ignores anything unknown. The
+  Announcements status filter must keep the same rules as the `state` label on that page.
 - **Announcements** — the news banner that scrolls right to left under the public
   site's main menu (`src/components/news-ticker.tsx`). Each line can carry a link and
   show-from / until times; it disappears by itself after "until", and the whole

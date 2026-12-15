@@ -42,6 +42,7 @@ export default async function ConcertProgrammePage({
           songSlug: s.songSlug,
           credit: s.credit ?? "",
         }))}
+        poster={concert.poster}
         note={concert.programmeNote ?? ""}
         showProgramme={concert.showProgramme}
       />

@@ -5,20 +5,14 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { del, put } from "@vercel/blob";
 import sharp from "sharp";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/image-upload";
 
 /** Vercel's filesystem is read-only, so uploads go to Blob when a token is present. */
 const useBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
 const LOCAL_ROOT = path.join(process.cwd(), "public", "uploads");
 
-export const ALLOWED_IMAGE_TYPES = new Map([
-  ["image/jpeg", ".jpg"],
-  ["image/png", ".png"],
-  ["image/webp", ".webp"],
-  ["image/avif", ".avif"],
-]);
-
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES };
 
 export type StoredFile = { url: string };
 

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { uploadPoster } from "@/lib/server/poster";
+import { deleteImage } from "@/lib/storage";
 
 export type ProgrammeFormState = { error?: string };
 
@@ -18,7 +20,10 @@ export async function saveProgramme(
   await requireSession("TECHNICAL");
 
   const id = String(formData.get("concertId") ?? "");
-  const concert = await prisma.concert.findUnique({ where: { id }, select: { id: true, slug: true } });
+  const concert = await prisma.concert.findUnique({
+    where: { id },
+    select: { id: true, slug: true, poster: true },
+  });
   if (!concert) return { error: "That concert no longer exists" };
 
   let incoming: IncomingSong[];
@@ -51,20 +56,31 @@ export async function saveProgramme(
     songSlug: r.songSlug && known.has(r.songSlug) ? r.songSlug : null,
   }));
 
-  // Rows have no stable identity in the form, so replace them wholesale.
-  await prisma.$transaction([
-    prisma.concertSong.deleteMany({ where: { concertId: id } }),
-    prisma.concert.update({
-      where: { id },
-      data: {
-        programmeNote: String(formData.get("programmeNote") ?? "").trim() || null,
-        showProgramme: formData.get("showProgramme") === "on",
-        songs: { create: songs },
-      },
-    }),
-  ]);
+  const { poster, error } = await uploadPoster(formData);
+  if (error) return { error };
+
+  try {
+    // Rows have no stable identity in the form, so replace them wholesale.
+    await prisma.$transaction([
+      prisma.concertSong.deleteMany({ where: { concertId: id } }),
+      prisma.concert.update({
+        where: { id },
+        data: {
+          programmeNote: String(formData.get("programmeNote") ?? "").trim() || null,
+          showProgramme: formData.get("showProgramme") === "on",
+          songs: { create: songs },
+          ...(poster ? { poster } : {}),
+        },
+      }),
+    ]);
+  } catch (e) {
+    if (poster) await deleteImage(poster);
+    throw e;
+  }
+  if (poster && concert.poster) await deleteImage(concert.poster);
 
   revalidatePath("/admin/concerts");
+  revalidatePath("/concerts");
   revalidatePath(`/concerts/${concert.slug}`);
   // Straight to the preview: the booklet is what the list is for.
   redirect(
