@@ -41,6 +41,9 @@ export function ProgrammeForm({
     {},
   );
   const [rows, setRows] = useState<Row[]>(() => programme.map((r, key) => ({ ...r, key })));
+  // Controlled, as a form action resets uncontrolled fields even when it fails.
+  const [closingNote, setClosingNote] = useState(note);
+  const [shown, setShown] = useState(showProgramme);
   const [nextKey, setNextKey] = useState(programme.length);
 
   const add = () => {
@@ -58,6 +61,8 @@ export function ProgrammeForm({
 
   return (
     <form action={formAction}>
+      {/* Enter in a field uses the first submit button: make that a plain save. */}
+      <button type="submit" hidden aria-hidden tabIndex={-1} />
       <input type="hidden" name="id" value={concertId} />
       <input
         type="hidden"
@@ -113,7 +118,7 @@ export function ProgrammeForm({
                       <span>
                         <IconButton
                           size="small"
-                          aria-label="Move up"
+                          aria-label={`Move ${row.song || `song ${index + 1}`} up`}
                           disabled={index === 0}
                           onClick={() => move(index, -1)}
                         >
@@ -125,7 +130,7 @@ export function ProgrammeForm({
                       <span>
                         <IconButton
                           size="small"
-                          aria-label="Move down"
+                          aria-label={`Move ${row.song || `song ${index + 1}`} down`}
                           disabled={index === rows.length - 1}
                           onClick={() => move(index, 1)}
                         >
@@ -137,7 +142,7 @@ export function ProgrammeForm({
                       <IconButton
                         size="small"
                         color="error"
-                        aria-label="Remove"
+                        aria-label={`Remove ${row.song || `song ${index + 1}`}`}
                         onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))}
                       >
                         <Trash2 size={16} />
@@ -166,14 +171,21 @@ export function ProgrammeForm({
                 label="Closing note"
                 placeholder="e.g. thanks, or how to give"
                 helperText="Printed at the end of the booklet."
-                defaultValue={note}
+                value={closingNote}
+                onChange={(e) => setClosingNote(e.target.value)}
                 multiline
                 minRows={3}
                 fullWidth
               />
               <Box>
                 <FormControlLabel
-                  control={<Checkbox name="showProgramme" defaultChecked={showProgramme} />}
+                  control={
+                    <Checkbox
+                      name="showProgramme"
+                      checked={shown}
+                      onChange={(e) => setShown(e.target.checked)}
+                    />
+                  }
                   label="Show the song list on the website"
                 />
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>

@@ -51,8 +51,9 @@ export async function getConcerts(): Promise<ChoirConcert[]> {
       },
     });
     if (rows.length > 0) return rows.map(toChoirConcert);
-  } catch {
-    // Fall through to the bundled list.
+  } catch (error) {
+    // Fall through to the bundled list, but leave a trace of why.
+    console.error("concerts could not be read:", error);
   }
   return CONCERTS;
 }

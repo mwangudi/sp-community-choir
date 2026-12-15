@@ -40,7 +40,7 @@ the site header and footer. Route groups do not change URLs.
 
 ## Data model
 
-`prisma/schema.prisma` — 15 models.
+`prisma/schema.prisma` — 16 models.
 
 - **User** — email, password hash, role (`ADMIN` / `TECHNICAL` / `MEMBER`), voice, active flag
 - **Song** — the repertoire, plus rights fields (see Copyright below)
@@ -50,7 +50,8 @@ the site header and footer. Route groups do not change URLs.
   per date is allowed, enforced in `mass-plans/actions.ts`. `year` (lectionary
   cycle) is optional; `venue` is for special Masses held away from the chapel.
 - **SongProposal** / **SongProposalItem** — member submissions and their review state
-- **Concert**, **GalleryItem**, **Member**, **JoinApplication**, **Feedback**
+- **Concert** / **ConcertSong** — events and, for each, an ordered programme of its own
+- **GalleryItem**, **Member**, **JoinApplication**, **Feedback**
 - **Post** — blog entries
 - **Slide** — photos for the admin sign-in carousel and the homepage hero (`placement`)
 - **Announcement** — lines for the news banner under the public menu, with optional link and show-from / show-until times
@@ -124,7 +125,8 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
   on a concert. An ordered song list (`ConcertSong`) with optional credits, kept apart
   from Mass plans. `…/programme/booklet` previews it with lyrics on the worship-aid
   sheet and downloads as PDF. "Show the song list on the website" (`showProgramme`)
-  puts titles on the public concert page, replacing numbered description lines.
+  puts titles and credits on the public concert page; with it on and at least one song,
+  the list replaces any numbered description lines.
 - **Song proposals** — status filters, full order of service per submission, one-click review
 - **Applications** — consent evidence and status changes, plus erase-record
 - **Blog** — list, editor, publish/unpublish, delete
