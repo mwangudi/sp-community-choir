@@ -170,7 +170,7 @@ export function ProgrammeForm({
                 name="programmeNote"
                 label="Closing note"
                 placeholder="e.g. thanks, or how to give"
-                helperText="Printed at the end of the booklet."
+                helperText="Printed at the end of the booklet. The concert's poster, if it has one, is the cover."
                 value={closingNote}
                 onChange={(e) => setClosingNote(e.target.value)}
                 multiline

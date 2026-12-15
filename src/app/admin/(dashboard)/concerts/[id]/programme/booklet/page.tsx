@@ -7,6 +7,7 @@ import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { formatConcertTime } from "@/lib/choir";
 import { printableLyrics, printedDate } from "@/lib/lyrics-print";
+import { posterForPrint } from "@/lib/server/poster";
 import { PrintButton } from "@/components/admin/print-button";
 
 export const metadata: Metadata = { title: "Programme booklet" };
@@ -34,6 +35,7 @@ export default async function ConcertBookletPage({
   });
   if (!concert) notFound();
 
+  const cover = concert.poster ? await posterForPrint(concert.poster) : null;
   const programmeHref = `/admin/concerts/${concert.id}/programme`;
   const date = printedDate(new Date(concert.startsAt.getTime() + EAT_OFFSET));
   const bare = concert.songs.filter((s) => !s.songRef?.lyrics?.trim());
@@ -69,6 +71,12 @@ export default async function ConcertBookletPage({
         <Card className="aid-sheet-card">
           <Box className="aid-sheet-well" sx={{ bgcolor: "action.hover" }}>
             <article className="worship-aid">
+              {cover && (
+                <div className="aid-cover">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- printed from a data URI */}
+                  <img src={cover} alt={`Poster for ${concert.title}`} />
+                </div>
+              )}
               <header>
                 <h1 className="aid-title">
                   {concert.title.toUpperCase()} | {date.toUpperCase()}

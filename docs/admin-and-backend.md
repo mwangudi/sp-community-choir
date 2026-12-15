@@ -124,7 +124,7 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
 - **Concert programmes** — `/admin/concerts/[id]/programme`, from the *Programme* button
   on a concert. An ordered song list (`ConcertSong`) with optional credits, kept apart
   from Mass plans. `…/programme/booklet` previews it with lyrics on the worship-aid
-  sheet and downloads as PDF. "Show the song list on the website" (`showProgramme`)
+  sheet, with the concert's poster as its cover, and downloads as PDF. "Show the song list on the website" (`showProgramme`)
   puts titles and credits on the public concert page; with it on and at least one song,
   the list replaces any numbered description lines. Songs picked from the library link
   to their own page, with lyrics.

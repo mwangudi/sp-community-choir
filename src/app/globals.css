@@ -237,6 +237,16 @@
      heading to its first verse and let a long song run on. */
   break-after: avoid;
 }
+/* A concert's poster, as the cover of its programme booklet. */
+.worship-aid .aid-cover {
+  margin-bottom: 14mm;
+  text-align: center;
+}
+.worship-aid .aid-cover img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
 /* Composer or soloist beside a title on a concert programme. */
 .worship-aid .aid-credit {
   font-family: var(--font-sans), Inter, system-ui, sans-serif;
@@ -311,6 +321,14 @@
     margin: 0;
     padding: 0;
     box-shadow: none;
+  }
+  .worship-aid .aid-cover {
+    margin: 0;
+    break-after: page;
+  }
+  /* A4 less its margins, so the poster never spills onto a second page. */
+  .worship-aid .aid-cover img {
+    max-height: 266mm;
   }
   @page {
     size: A4;
