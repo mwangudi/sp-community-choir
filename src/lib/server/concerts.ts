@@ -15,7 +15,11 @@ function toChoirConcert(row: {
   ctaLabel: string | null;
   ctaHref: string | null;
   showProgramme: boolean;
-  songs: { song: string; credit: string | null }[];
+  songs: {
+    song: string;
+    credit: string | null;
+    songRef: { slug: string; isActive: boolean } | null;
+  }[];
 }): ChoirConcert {
   return {
     slug: row.slug,
@@ -32,7 +36,12 @@ function toChoirConcert(row: {
     ctaHref: row.ctaHref ?? undefined,
     songs:
       row.showProgramme && row.songs.length > 0
-        ? row.songs.map((s) => ({ title: s.song, credit: s.credit ?? undefined }))
+        ? row.songs.map((s) => ({
+            title: s.song,
+            credit: s.credit ?? undefined,
+            // A song taken out of the repertoire has no public page.
+            slug: s.songRef?.isActive ? s.songRef.slug : undefined,
+          }))
         : undefined,
   };
 }
@@ -47,7 +56,14 @@ export async function getConcerts(): Promise<ChoirConcert[]> {
       where: { isPublished: true },
       orderBy: { startsAt: "asc" },
       include: {
-        songs: { orderBy: { sortOrder: "asc" }, select: { song: true, credit: true } },
+        songs: {
+          orderBy: { sortOrder: "asc" },
+          select: {
+            song: true,
+            credit: true,
+            songRef: { select: { slug: true, isActive: true } },
+          },
+        },
       },
     });
     if (rows.length > 0) return rows.map(toChoirConcert);

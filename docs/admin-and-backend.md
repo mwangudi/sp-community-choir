@@ -126,7 +126,8 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
   from Mass plans. `…/programme/booklet` previews it with lyrics on the worship-aid
   sheet and downloads as PDF. "Show the song list on the website" (`showProgramme`)
   puts titles and credits on the public concert page; with it on and at least one song,
-  the list replaces any numbered description lines.
+  the list replaces any numbered description lines. Songs picked from the library link
+  to their own page, with lyrics.
 - **Song proposals** — status filters, full order of service per submission, one-click review
 - **Applications** — consent evidence and status changes, plus erase-record
 - **Blog** — list, editor, publish/unpublish, delete

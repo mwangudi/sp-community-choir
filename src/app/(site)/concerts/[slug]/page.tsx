@@ -109,9 +109,26 @@ export default async function ConcertPage({ params }: Props) {
             {songs.length > 0 && (
               <div className="mt-6 border-t pt-5">
                 <h2 className="font-serif text-xl font-semibold text-primary">Programme</h2>
+                {songs.some((s) => s.slug) && (
+                  <p className="mt-1 text-sm text-muted-foreground">Tap a song for its lyrics.</p>
+                )}
                 <ol className="mt-3 list-decimal space-y-1.5 pl-6 text-foreground/80 marker:text-secondary">
                   {songs.map((song, i) => (
-                    <li key={i}>{song}</li>
+                    <li key={i}>
+                      {song.slug ? (
+                        <Link
+                          href={`/repertoire/${song.slug}`}
+                          className="text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary"
+                        >
+                          {song.title}
+                        </Link>
+                      ) : (
+                        song.title
+                      )}
+                      {song.credit && (
+                        <span className="text-muted-foreground"> ({song.credit})</span>
+                      )}
+                    </li>
                   ))}
                 </ol>
               </div>

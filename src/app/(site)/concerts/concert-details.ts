@@ -4,7 +4,7 @@
  * programme. The admin enters them as plain lines, so they are sorted here.
  */
 
-import { formatConcertTime, type ChoirConcert } from "@/lib/choir";
+import { formatConcertTime, type ChoirConcert, type ProgrammeSong } from "@/lib/choir";
 
 const TZ = "Africa/Nairobi";
 
@@ -24,7 +24,7 @@ export type ConcertDetails = {
   /** Other lines: who takes part, donations and the like. */
   programme: string[];
   /** The pieces to be sung, in order. */
-  songs: string[];
+  songs: ProgrammeSong[];
 };
 
 export function concertDetails(concert: ChoirConcert): ConcertDetails {
@@ -32,7 +32,7 @@ export function concertDetails(concert: ChoirConcert): ConcertDetails {
   let uniform: string | undefined;
   const dress: string[] = [];
   const programme: string[] = [];
-  const songs: string[] = [];
+  const songs: ProgrammeSong[] = [];
 
   for (const raw of concert.description ?? []) {
     const line = raw.trim();
@@ -40,12 +40,11 @@ export function concertDetails(concert: ChoirConcert): ConcertDetails {
     else if (STARTS_AT.test(line)) continue;
     else if (UNIFORM.test(line)) uniform = line.replace(UNIFORM, "").replace(/\.$/, "");
     else if (/uniforms? (are|is) paired|closed shoes/i.test(line)) dress.push(line);
-    else if (NUMBERED.test(line)) songs.push(line.replace(NUMBERED, ""));
+    else if (NUMBERED.test(line)) songs.push({ title: line.replace(NUMBERED, "") });
     else programme.push(line);
   }
   // The programme kept in the admin replaces any numbered lines.
-  const listed = concert.songs?.map((s) => (s.credit ? `${s.title} (${s.credit})` : s.title));
-  return { time, uniform, dress, programme, songs: listed ?? songs };
+  return { time, uniform, dress, programme, songs: concert.songs ?? songs };
 }
 
 function part(iso: string, options: Intl.DateTimeFormatOptions) {

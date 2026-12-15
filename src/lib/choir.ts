@@ -29,6 +29,9 @@ export type ChoirTestimonial = {
   attribution: string;
 };
 
+/** `slug` is the song's own page, with its lyrics, when it is in the library. */
+export type ProgrammeSong = { title: string; credit?: string; slug?: string };
+
 export type ChoirConcert = {
   slug: string;
   title: string;
@@ -42,7 +45,7 @@ export type ChoirConcert = {
   ctaLabel?: string;
   ctaHref?: string;
   /** The programme, once the admin chooses to show it. */
-  songs?: { title: string; credit?: string }[];
+  songs?: ProgrammeSong[];
 };
 
 export const CHOIR = {
