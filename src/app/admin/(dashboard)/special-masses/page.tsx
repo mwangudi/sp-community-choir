@@ -17,7 +17,7 @@ import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { massPartLabel } from "@/lib/mass-parts";
 import { SPECIAL_KINDS, massKindLabel } from "@/lib/mass-occasions";
-import { formatDate } from "@/lib/utils";
+import { formatDate, todayUtc } from "@/lib/utils";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
 import { PaginationBar } from "@/components/admin/pagination-bar";
 import { deleteMassPlan } from "../mass-plans/actions";
@@ -34,12 +34,6 @@ const NEW_LABELS: Record<(typeof SPECIAL_KINDS)[number], string> = {
   FEAST: "Feast",
   OTHER: "Other",
 };
-
-function todayUtc() {
-  // MassPlan.date is a DATE column, so compare against UTC midnight.
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-}
 
 type Plan = Prisma.MassPlanGetPayload<{ include: { items: true } }>;
 

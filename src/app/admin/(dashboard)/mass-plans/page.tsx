@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { Prisma } from "@prisma/client";
 import {
   Box,
   Button,
@@ -12,12 +13,18 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { BookOpen, CalendarDays, Download, Pencil, Plus, Printer } from "lucide-react";
+import { BookOpen, CalendarDays, Download, Pencil, Printer } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { listPage } from "@/lib/server/search-list";
+import { oneParam, pickParam, type ListParam } from "@/lib/list-params";
 import { massPartLabel } from "@/lib/mass-parts";
-import { formatDate } from "@/lib/utils";
+import { makeMatcher } from "@/lib/search";
+import { formatDate, todayUtc } from "@/lib/utils";
+import { SEASONS } from "@/lib/validation";
 import { ConfirmDelete } from "@/components/admin/confirm-delete";
+import { DataToolbar } from "@/components/admin/data-toolbar";
+import { NoMatches } from "@/components/admin/no-matches";
 import { PaginationBar } from "@/components/admin/pagination-bar";
 import { deleteMassPlan, togglePlanStatus } from "./actions";
 
@@ -27,10 +34,21 @@ export const dynamic = "force-dynamic";
 // Each card lists a full order of service, so keep the page short.
 const PER_PAGE = 10;
 
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
+/** The next Sunday plan from today on, else the latest past one; null when there are none. */
+async function currentPlan(today: Date) {
+  const select = { id: true, date: true, season: true, setting: true, year: true };
+  return (
+    (await prisma.massPlan.findFirst({
+      where: { kind: "SUNDAY", date: { gte: today } },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
+      select,
+    })) ??
+    (await prisma.massPlan.findFirst({
+      where: { kind: "SUNDAY", date: { lt: today } },
+      orderBy: [{ date: "desc" }, { id: "asc" }],
+      select,
+    }))
+  );
 }
 
 function SummaryCard({
@@ -84,56 +102,80 @@ function SummaryCard({
 export default async function MassPlansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<
+    Record<"q" | "status" | "when" | "year" | "season" | "page", ListParam>
+  >;
 }) {
   await requireSession("TECHNICAL");
 
-  const { page: rawPage } = await searchParams;
-  const total = await prisma.massPlan.count({ where: { kind: "SUNDAY" } });
-  const pageCount = Math.max(1, Math.ceil(total / PER_PAGE));
-  const page = Math.min(Math.max(Number(rawPage) || 1, 1), pageCount);
+  const sp = await searchParams;
+  const q = oneParam(sp.q);
+  const status = pickParam(sp.status, ["draft", "published"]);
+  const when = pickParam(sp.when, ["upcoming", "past"]);
+  const year = pickParam(sp.year, ["A", "B", "C"]);
+  const season = pickParam(sp.season, SEASONS);
+  const today = todayUtc();
 
-  const plans = await prisma.massPlan.findMany({
-    where: { kind: "SUNDAY" },
-    orderBy: { date: "desc" },
-    include: { items: { orderBy: { sortOrder: "asc" } } },
-    skip: (page - 1) * PER_PAGE,
-    take: PER_PAGE,
-  });
-
-  const next = plans.find((p) => p.date >= startOfToday()) ?? plans[0];
+  const where: Prisma.MassPlanWhereInput = {
+    kind: "SUNDAY",
+    ...(status ? { status: status === "published" ? "PUBLISHED" : "DRAFT" } : {}),
+    ...(when ? { date: when === "upcoming" ? { gte: today } : { lt: today } } : {}),
+    ...(year ? { year } : {}),
+    ...(season ? { season } : {}),
+  };
+  const orderBy: Prisma.MassPlanOrderByWithRelationInput[] = [{ date: "desc" }, { id: "asc" }];
+  const include = { items: { orderBy: { sortOrder: "asc" as const } } };
+  const matcher = makeMatcher(q);
+  const [{ rows: plans, total, page, pageCount }, next] = await Promise.all([
+    listPage({
+      q,
+      page: sp.page,
+      perPage: PER_PAGE,
+      key: "id",
+      count: () => prisma.massPlan.count({ where }),
+      rows: (window) => prisma.massPlan.findMany({ where, orderBy, include, ...window }),
+      candidates: () =>
+        prisma.massPlan.findMany({
+          where,
+          orderBy,
+          select: {
+            id: true,
+            name: true,
+            setting: true,
+            leader: true,
+            date: true,
+            items: { select: { song: true } },
+          },
+        }),
+      // Either one song matches by itself, or the plan's own details do. Put
+      // together, "Psalm 16" would find a plan for the 16th with another psalm,
+      // and so give the wrong answer to "when did we last sing this?".
+      fields: (p) => {
+        const hit = p.items.find((i) => matcher.test(i.song));
+        return hit ? [hit.song] : [p.name, p.setting, p.leader, formatDate(p.date)];
+      },
+      rowsByKey: (ids) => prisma.massPlan.findMany({ where: { id: { in: ids } }, include }),
+    }),
+    currentPlan(today),
+  ]);
 
   return (
     <Stack spacing={6}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={4}
-        sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}
-      >
-        <Box>
-          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Typography variant="h4">Mass plans</Typography>
-            {next?.season && (
-              <Chip
-                size="small"
-                label={next.season.replace(/_/g, " ")}
-                sx={{ textTransform: "uppercase", fontSize: 11, fontWeight: 700 }}
-              />
-            )}
-          </Stack>
-          <Typography color="text.secondary">
-            The order of service for each Sunday.
-          </Typography>
-        </Box>
-        <Button
-          component={Link}
-          href="/admin/mass-plans/new"
-          variant="contained"
-          startIcon={<Plus size={16} />}
-        >
-          New plan
-        </Button>
-      </Stack>
+      <Box>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+          <Typography variant="h4">Mass plans</Typography>
+          {next?.season && (
+            <Chip
+              size="small"
+              label={next.season.replace(/_/g, " ")}
+              sx={{ textTransform: "uppercase", fontSize: 11, fontWeight: 700 }}
+            />
+          )}
+        </Stack>
+        <Typography color="text.secondary">
+          The order of service for each Sunday.
+        </Typography>
+      </Box>
 
       {next && (
         <Box
@@ -177,7 +219,51 @@ export default async function MassPlansPage({
         </Box>
       )}
 
-      {plans.length === 0 ? (
+      {next && (
+        <Card>
+          <DataToolbar
+            basePath="/admin/mass-plans"
+            searchPlaceholder="Search name, song, setting, leader or date"
+            createHref="/admin/mass-plans/new"
+            createLabel="New plan"
+            dialogTitle="Filter Mass plans"
+            filters={[
+              {
+                name: "status",
+                label: "Status",
+                anyLabel: "Any status",
+                options: [
+                  { value: "draft", label: "Draft" },
+                  { value: "published", label: "Published" },
+                ],
+              },
+              {
+                name: "when",
+                label: "When",
+                anyLabel: "Any time",
+                options: [
+                  { value: "upcoming", label: "Upcoming" },
+                  { value: "past", label: "Past" },
+                ],
+              },
+              {
+                name: "year",
+                label: "Lectionary year",
+                anyLabel: "Any year",
+                options: ["A", "B", "C"].map((y) => ({ value: y, label: `Year ${y}` })),
+              },
+              {
+                name: "season",
+                label: "Season",
+                anyLabel: "Any season",
+                options: SEASONS.map((s) => ({ value: s, label: massPartLabel(s) })),
+              },
+            ]}
+          />
+        </Card>
+      )}
+
+      {!next ? (
         <Card>
           <CardContent sx={{ textAlign: "center", py: 12 }}>
             <CalendarDays size={32} style={{ opacity: 0.35, margin: "0 auto" }} />
@@ -191,6 +277,10 @@ export default async function MassPlansPage({
               Create the first one
             </Button>
           </CardContent>
+        </Card>
+      ) : plans.length === 0 ? (
+        <Card>
+          <NoMatches label="plans" />
         </Card>
       ) : (
         <Stack spacing={4}>
@@ -311,6 +401,7 @@ export default async function MassPlansPage({
           total={total}
           shown={plans.length}
           basePath="/admin/mass-plans"
+          params={{ q, status, when, year, season }}
           label="plans"
         />
       )}

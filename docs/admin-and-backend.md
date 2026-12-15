@@ -132,8 +132,13 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
 - **Song proposals** — status filters, full order of service per submission, one-click review
 - **Applications** — consent evidence and status changes, plus erase-record
 - **Blog** — list, editor, publish/unpublish, delete
-- **Searching lists** — Concerts, Announcements and Blog show 8 a page with the shared
-  search, filter and page-number bars (`DataToolbar`, `PaginationBar`). Query-string
+- **Searching lists** — Concerts, Announcements and Blog (8 a page), Mass plans (10) and
+  Members (25) use the shared search, filter and page-number bars (`DataToolbar`,
+  `PaginationBar`). Members finds a phone number typed as +254… or 07…, however it is
+  stored. Mass plans also searches the date and the songs, newest plan first, to show when
+  a song was last sung; the words typed must all be in one song, or all in the plan's own
+  name, setting, leader and date. Its summary cards always show the next Sunday plan
+  (else the latest past one), whatever the search. Query-string
   values go through `src/lib/list-params.ts`, which ignores anything unknown. The
   Announcements status filter must keep the same rules as the `state` label on that page.
 - **The search rule** — `src/lib/search.ts`, the same as in Booklab: every word typed must
