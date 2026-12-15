@@ -48,8 +48,17 @@ export function worshipAidFileName(plan: {
     plan.kind === "SUNDAY"
       ? `${sundayName(plan.name)}${plan.year ? ` Year ${plan.year}` : ""}`
       : `worship-aid-${plan.kind.toLowerCase()}-${day}`;
-  // Characters a file system or a Content-Disposition header will not take.
-  return `${base.replace(/[\\/:*?"<>|]+/g, "-").trim() || `worship-aid-${day}`}.pdf`;
+  return `${safeName(base) || `worship-aid-${day}`}.pdf`;
+}
+
+/** "Glory to God - St. Paul's Christmas Carols - Programme.pdf" */
+export function programmeFileName(title: string): string {
+  return `${safeName(title.replace(/\s*:\s*/g, " - ")) || "Concert"} - Programme.pdf`;
+}
+
+/** Drops characters a file system or a Content-Disposition header will not take. */
+function safeName(name: string): string {
+  return name.replace(/[\\/:*?"<>|]+/g, "-").trim();
 }
 
 /** Content-Disposition with an ASCII fallback and the exact UTF-8 name. */

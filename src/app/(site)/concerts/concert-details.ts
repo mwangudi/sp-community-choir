@@ -43,7 +43,9 @@ export function concertDetails(concert: ChoirConcert): ConcertDetails {
     else if (NUMBERED.test(line)) songs.push(line.replace(NUMBERED, ""));
     else programme.push(line);
   }
-  return { time, uniform, dress, programme, songs };
+  // The programme kept in the admin replaces any numbered lines.
+  const listed = concert.songs?.map((s) => (s.credit ? `${s.title} (${s.credit})` : s.title));
+  return { time, uniform, dress, programme, songs: listed ?? songs };
 }
 
 function part(iso: string, options: Intl.DateTimeFormatOptions) {

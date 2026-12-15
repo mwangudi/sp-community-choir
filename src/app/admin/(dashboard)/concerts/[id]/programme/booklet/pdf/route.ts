@@ -1,0 +1,53 @@
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { requireSession } from "@/lib/auth";
+import { renderPagePdf } from "@/lib/server/pdf";
+import { contentDisposition, programmeFileName } from "@/lib/worship-aid";
+
+// Spawns a browser, so this cannot run on the edge.
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  await requireSession("TECHNICAL");
+
+  const { id } = await params;
+  const concert = await prisma.concert.findUnique({
+    where: { id },
+    select: { title: true },
+  });
+  if (!concert) notFound();
+
+  const url = new URL(request.url);
+  const download = url.searchParams.get("download") === "1";
+  const name = programmeFileName(concert.title);
+
+  // Render over loopback rather than the public URL: the browser has to fetch
+  // the page's own assets, and the domain may not resolve from the server.
+  const origin = `http://127.0.0.1:${process.env.PORT ?? 3100}`;
+
+  try {
+    const pdf = await renderPagePdf(
+      `${origin}/admin/concerts/${id}/programme/booklet`,
+      request.headers.get("cookie") ?? "",
+    );
+
+    return new Response(new Uint8Array(pdf), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": contentDisposition(download ? "attachment" : "inline", name),
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (error) {
+    // The reason is for the server log; the reader gets something actionable.
+    console.error("concert programme PDF failed:", error);
+    return new Response(
+      "The PDF could not be produced. Use Print and choose Save as PDF instead.",
+      { status: 500, headers: { "Content-Type": "text/plain" } },
+    );
+  }
+}

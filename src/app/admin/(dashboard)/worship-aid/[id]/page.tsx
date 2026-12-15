@@ -16,12 +16,13 @@ import {
 import { ArrowLeft, CircleCheck, Pencil, TriangleAlert } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
+import { printableLyrics, printedDate } from "@/lib/lyrics-print";
 import { massPartLabel } from "@/lib/mass-parts";
 import { MASS_PLAN_PART_ORDER } from "@/lib/mass-plans";
 import { massKindLabel, plansHref } from "@/lib/mass-occasions";
 import { getChoir } from "@/lib/server/settings";
 import { formatDate } from "@/lib/utils";
-import { PrintButton } from "./print-button";
+import { PrintButton } from "@/components/admin/print-button";
 
 export const metadata: Metadata = { title: "Worship aid" };
 export const dynamic = "force-dynamic";
@@ -74,46 +75,6 @@ function lyricsForPart(lyrics: string, part: string) {
   // Anything above the first movement heading belongs to that movement, so
   // start from the top rather than discarding it.
   return lyrics.slice(0, sections[0].end);
-}
-
-/**
- * The printed aid sets a verse number in bold and a braced refrain bold
- * throughout. Lyrics are stored as escaped text, so only line starts match.
- */
-/**
- * The printed heading uses three-letter months, "22 Nov 2026". Spelled out
- * here because en-GB formatting gives "Sept" for September. The plan's date is
- * a DATE stored as UTC midnight, so read it in UTC.
- */
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function printedDate(date: Date) {
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
-}
-
-/**
- * A short paragraph — a refrain, a verse — reads best kept on one page. A long
- * one, often a whole hymn stored as one block, must be free to run on: held
- * together it jumped to the next page whole and left a gap behind it.
- */
-const KEEP_TOGETHER_LINES = 6;
-
-function markShortParagraphs(html: string) {
-  return html.replace(/<p>([\s\S]*?)<\/p>/g, (whole, body: string) => {
-    const lines = (body.match(/<br\s*\/?>/g) ?? []).length + 1;
-    return lines <= KEEP_TOGETHER_LINES ? `<p class="aid-keep">${body}</p>` : whole;
-  });
-}
-
-function emphasise(html: string) {
-  return html
-    .split(/(<br \/>|<\/p><p>|<p>|<\/p>)/)
-    .map((part) => {
-      if (part.startsWith("<")) return part;
-      if (/[{}]/.test(part)) return `<strong>${part}</strong>`;
-      return part.replace(/^(\s*\d+\.)/, "<strong>$1</strong>");
-    })
-    .join("");
 }
 
 export default async function WorshipAidPage({
@@ -196,7 +157,7 @@ export default async function WorshipAidPage({
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} sx={{ alignItems: "center", flexWrap: "wrap", gap: 2 }}>
-          <PrintButton planId={plan.id} />
+          <PrintButton pdfHref={`/admin/worship-aid/${plan.id}/pdf`} />
           <Tooltip title="Edit the plan">
             <IconButton component={Link} href={editHref} aria-label="Edit the plan">
               <Pencil size={17} />
@@ -230,7 +191,7 @@ export default async function WorshipAidPage({
                   {item.lyrics && (
                     <div
                       className="aid-lyrics"
-                      dangerouslySetInnerHTML={{ __html: markShortParagraphs(emphasise(item.lyrics)) }}
+                      dangerouslySetInnerHTML={{ __html: printableLyrics(item.lyrics) }}
                     />
                   )}
                 </section>

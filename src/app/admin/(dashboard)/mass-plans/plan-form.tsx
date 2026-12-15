@@ -3,7 +3,6 @@
 import { useActionState, useState } from "react";
 import {
   Alert,
-  Autocomplete,
   Box,
   Button,
   Card,
@@ -21,6 +20,7 @@ import {
   isRequired,
   useFieldValidation,
 } from "@/components/admin/use-field-validation";
+import { SongPicker, type SongOption } from "@/components/admin/song-picker";
 import { massPartLabel } from "@/lib/mass-parts";
 import {
   OCCASION_PARTS,
@@ -49,32 +49,6 @@ export type PlanDraft = {
   status: string;
   items: PlanItemDraft[];
 };
-
-export type SongOption = { slug: string; title: string; aliases?: string[] };
-
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-/** The other title a search matched, e.g. the other Sunday a psalm is sung on. */
-function matchedAlias(option: SongOption, input: string): string | undefined {
-  const q = fold(input);
-  if (!q || fold(option.title).includes(q)) return undefined;
-  return option.aliases?.find((a) => fold(a).includes(q));
-}
-
-/** Match a song on its title or any title it is also known by. */
-function filterSongs(options: SongOption[], { inputValue }: { inputValue: string }) {
-  const q = fold(inputValue);
-  if (!q) return options;
-  return options.filter(
-    (o) => fold(o.title).includes(q) || (o.aliases ?? []).some((a) => fold(a).includes(q)),
-  );
-}
 
 export function PlanForm({
   plan,
@@ -202,45 +176,10 @@ export function PlanForm({
                       ))}
                     </TextField>
 
-                    <Autocomplete
-                      freeSolo
-                      size="small"
-                      sx={{ flex: 1 }}
-                      options={songs}
-                      getOptionLabel={(o) => (typeof o === "string" ? o : o.title)}
-                      filterOptions={filterSongs}
-                      renderOption={(props, option, { inputValue }) => {
-                        const { key, ...rest } = props as typeof props & { key: string };
-                        const alias = matchedAlias(option, inputValue);
-                        return (
-                          <li key={key} {...rest}>
-                            <Box>
-                              {option.title}
-                              {alias && (
-                                <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
-                                  Also: {alias}
-                                </Typography>
-                              )}
-                            </Box>
-                          </li>
-                        );
-                      }}
+                    <SongPicker
+                      songs={songs}
                       value={item.song}
-                      onInputChange={(_, value, reason) => {
-                        if (reason === "input") {
-                          update(index, { song: value, songSlug: null });
-                        }
-                      }}
-                      onChange={(_, value) => {
-                        if (value && typeof value !== "string") {
-                          update(index, { song: value.title, songSlug: value.slug });
-                        } else {
-                          update(index, { song: value ?? "", songSlug: null });
-                        }
-                      }}
-                      renderInput={(params) => (
-                        <TextField {...params} label="Song" placeholder="Pick or type" />
-                      )}
+                      onChange={(song, songSlug) => update(index, { song, songSlug })}
                     />
 
                     <Stack direction="row" spacing={1}>

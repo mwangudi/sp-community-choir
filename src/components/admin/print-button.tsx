@@ -3,15 +3,13 @@
 import { Button, Stack } from "@mui/material";
 import { Download, ExternalLink, Printer } from "lucide-react";
 
-export function PrintButton({ planId }: { planId: string }) {
-  const pdf = `/admin/worship-aid/${planId}/pdf`;
-
+export function PrintButton({ pdfHref }: { pdfHref: string }) {
   return (
     <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
       <Button
         variant="contained"
         startIcon={<Download size={16} />}
-        href={`${pdf}?download=1`}
+        href={`${pdfHref}?download=1`}
         sx={{ flexShrink: 0 }}
       >
         Download PDF
@@ -20,7 +18,7 @@ export function PrintButton({ planId }: { planId: string }) {
         variant="outlined"
         color="inherit"
         startIcon={<ExternalLink size={15} />}
-        href={pdf}
+        href={pdfHref}
         target="_blank"
         rel="noreferrer"
         sx={{ flexShrink: 0 }}

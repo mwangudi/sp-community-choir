@@ -141,6 +141,7 @@ model Song {
   updatedAt   DateTime      @updatedAt
 
   massPlanItems MassPlanItem[]
+  concertSongs  ConcertSong[]
 
   @@index([title])
   @@index([language])
@@ -273,10 +274,33 @@ model Concert {
   ctaLabel    String?
   ctaHref     String?
   isPublished Boolean  @default(true)
+  /// Printed at the foot of the programme booklet.
+  programmeNote String?       @db.Text
+  /// List the songs on the concert's public page. Off while still choosing.
+  showProgramme Boolean       @default(false)
+  songs         ConcertSong[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([startsAt])
+}
+
+/// One piece on a concert's programme, in the order it is sung.
+model ConcertSong {
+  id        String  @id @default(cuid())
+  concertId String
+  concert   Concert @relation(fields: [concertId], references: [id], onDelete: Cascade)
+  /// Free text so a programme can name pieces that are not catalogued yet.
+  song      String
+  /// Composer, arranger or soloist, printed beside the title.
+  credit    String?
+  sortOrder Int     @default(0)
+
+  songSlug String?
+  songRef  Song?   @relation(fields: [songSlug], references: [slug], onDelete: SetNull)
+
+  @@index([concertId])
+  @@index([songSlug])
 }
 
 // ────────────────────────── Gallery ──────────────────────────

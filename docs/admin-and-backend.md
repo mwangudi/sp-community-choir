@@ -120,6 +120,11 @@ Delete buttons (`ConfirmDelete`) hide themselves from non-admins unless given
   heading. Download PDF renders this same page in headless Chromium; print rules in
   `globals.css` strip everything but the sheet. Sunday files are named like
   `27th Sun OT Year A.pdf` (`src/lib/worship-aid.ts`).
+- **Concert programmes** — `/admin/concerts/[id]/programme`, from the *Programme* button
+  on a concert. An ordered song list (`ConcertSong`) with optional credits, kept apart
+  from Mass plans. `…/programme/booklet` previews it with lyrics on the worship-aid
+  sheet and downloads as PDF. "Show the song list on the website" (`showProgramme`)
+  puts titles on the public concert page, replacing numbered description lines.
 - **Song proposals** — status filters, full order of service per submission, one-click review
 - **Applications** — consent evidence and status changes, plus erase-record
 - **Blog** — list, editor, publish/unpublish, delete

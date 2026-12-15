@@ -41,6 +41,8 @@ export type ChoirConcert = {
   pinned?: boolean;
   ctaLabel?: string;
   ctaHref?: string;
+  /** The programme, once the admin chooses to show it. */
+  songs?: { title: string; credit?: string }[];
 };
 
 export const CHOIR = {

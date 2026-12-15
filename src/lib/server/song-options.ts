@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/db";
-import type { SongOption } from "@/app/admin/(dashboard)/mass-plans/plan-form";
+import type { SongOption } from "@/components/admin/song-picker";
 
 /**
  * Active songs for the plan form's song picker, with the other titles each is

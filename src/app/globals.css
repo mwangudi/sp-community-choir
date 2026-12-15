@@ -237,6 +237,14 @@
      heading to its first verse and let a long song run on. */
   break-after: avoid;
 }
+/* Composer or soloist beside a title on a concert programme. */
+.worship-aid .aid-credit {
+  font-family: var(--font-sans), Inter, system-ui, sans-serif;
+  font-size: 8pt;
+  font-weight: 400;
+  font-style: italic;
+  color: #444;
+}
 .worship-aid .aid-part .aid-part-name {
   text-decoration: underline;
 }
@@ -271,6 +279,11 @@
   html,
   body {
     background: #fff !important;
+  }
+  /* The admin shell's own colour would show below the last line. */
+  .admin-root > * {
+    background: none !important;
+    min-height: 0 !important;
   }
   /* The page's spacing would print as a band of the admin background. */
   .aid-screen,

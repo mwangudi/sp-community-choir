@@ -11,7 +11,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { MapPin, Pencil, Plus, Ticket } from "lucide-react";
+import { ListMusic, MapPin, Pencil, Plus, Ticket } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
@@ -23,7 +23,11 @@ export const dynamic = "force-dynamic";
 
 export default async function ConcertsPage() {
   await requireSession("TECHNICAL");
-  const concerts = await prisma.concert.findMany({ orderBy: { startsAt: "desc" }, take: 100 });
+  const concerts = await prisma.concert.findMany({
+    orderBy: { startsAt: "desc" },
+    take: 100,
+    include: { _count: { select: { songs: true } } },
+  });
   const now = new Date();
 
   return (
@@ -100,8 +104,19 @@ export default async function ConcertsPage() {
                 <Stack
                   direction="row"
                   spacing={1}
-                  sx={{ mt: 4, justifyContent: "flex-end" }}
+                  sx={{ mt: 4, justifyContent: "flex-end", alignItems: "center" }}
                 >
+                  <Button
+                    component={Link}
+                    href={`/admin/concerts/${c.id}/programme`}
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    startIcon={<ListMusic size={15} />}
+                    sx={{ mr: "auto" }}
+                  >
+                    Programme{c._count.songs > 0 ? ` (${c._count.songs})` : ""}
+                  </Button>
                   <Tooltip title="Edit">
                     <IconButton
                       size="small"

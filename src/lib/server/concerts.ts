@@ -14,6 +14,8 @@ function toChoirConcert(row: {
   pinned: boolean;
   ctaLabel: string | null;
   ctaHref: string | null;
+  showProgramme: boolean;
+  songs: { song: string; credit: string | null }[];
 }): ChoirConcert {
   return {
     slug: row.slug,
@@ -28,6 +30,10 @@ function toChoirConcert(row: {
     pinned: row.pinned,
     ctaLabel: row.ctaLabel ?? undefined,
     ctaHref: row.ctaHref ?? undefined,
+    songs:
+      row.showProgramme && row.songs.length > 0
+        ? row.songs.map((s) => ({ title: s.song, credit: s.credit ?? undefined }))
+        : undefined,
   };
 }
 
@@ -40,6 +46,9 @@ export async function getConcerts(): Promise<ChoirConcert[]> {
     const rows = await prisma.concert.findMany({
       where: { isPublished: true },
       orderBy: { startsAt: "asc" },
+      include: {
+        songs: { orderBy: { sortOrder: "asc" }, select: { song: true, credit: true } },
+      },
     });
     if (rows.length > 0) return rows.map(toChoirConcert);
   } catch {
